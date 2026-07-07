@@ -6,12 +6,17 @@ import '../../presentation/pages/auth/register_page.dart';
 import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/auth/splash_page.dart';
 import '../../presentation/pages/dashboard/dashboard_page.dart';
+import '../../presentation/pages/statistics/statistics_page.dart';
 import '../../presentation/pages/ticket/ticket_list_page.dart';
 import '../../presentation/pages/ticket/ticket_detail_page.dart';
 import '../../presentation/pages/ticket/create_ticket_page.dart';
 import '../../presentation/pages/notification/notification_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/main_shell_page.dart';
+import '../../presentation/pages/user/user_list_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../di/injection.dart';
+import '../../presentation/blocs/user/user_bloc.dart';
 
 class AppRoutes {
   static const String splash        = '/';
@@ -19,6 +24,7 @@ class AppRoutes {
   static const String register      = '/register';
   static const String forgotPassword = '/forgot-password';
   static const String dashboard     = '/dashboard';
+  static const String statistics    = '/statistics';
   static const String tickets       = '/tickets';
   static const String createTicket  = '/tickets/create';
   static const String notifications = '/notifications';
@@ -43,12 +49,23 @@ class AppRouter {
       path: AppRoutes.forgotPassword,
       builder: (_, __) => const ForgotPasswordPage(),
     ),
+    GoRoute(
+      path: '/users',
+      builder: (_, __) => BlocProvider(
+        create: (_) => getIt<UserBloc>(),
+        child: const UserListPage(),
+      ),
+    ),
     ShellRoute(
       builder: (context, state, child) => MainShellPage(child: child),
       routes: [
         GoRoute(
           path: AppRoutes.dashboard,
           builder: (_, __) => const DashboardPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.statistics,
+          builder: (_, __) => const StatisticsPage(),
         ),
         GoRoute(
           path: AppRoutes.tickets,

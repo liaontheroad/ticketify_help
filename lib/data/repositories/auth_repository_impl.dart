@@ -74,6 +74,23 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
+  @override
+  Future<Either<Failure, List<UserEntity>>> getUsers() async {
+    try {
+      final response = await _apiClient.dio.get('/api/users');
+
+      final users = (response.data['users'] as List)
+          .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      return Right(users);
+    } on DioException catch (e) {
+      return Left(_handleDioError(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
   // ── Logout ────────────────────────────────────────────────────────────────
   @override
   Future<Either<Failure, void>> logout() async {

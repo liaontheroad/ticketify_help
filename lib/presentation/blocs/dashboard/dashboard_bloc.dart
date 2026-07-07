@@ -15,8 +15,18 @@ class DashboardInitial extends DashboardState {}
 class DashboardLoading extends DashboardState {}
 class DashboardLoaded extends DashboardState {
   final DashboardStatsEntity stats;
-  DashboardLoaded(this.stats);
-  @override List<Object> get props => [stats];
+  final List<DashboardActivityEntity> activities;
+
+  DashboardLoaded({
+    required this.stats,
+    required this.activities,
+  });
+
+  @override
+  List<Object?> get props => [
+    stats,
+    activities,
+  ];
 }
 class DashboardError extends DashboardState {
   final String message;
@@ -26,12 +36,50 @@ class DashboardError extends DashboardState {
 
 class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final GetDashboardStatsUseCase _getStats;
-  DashboardBloc({required GetDashboardStatsUseCase getStats})
-      : _getStats = getStats, super(DashboardInitial()) {
-    on<DashboardStatsRequested>((event, emit) async {
-      emit(DashboardLoading());
-      final result = await _getStats();
-      result.fold((f) => emit(DashboardError(f.message)), (s) => emit(DashboardLoaded(s)));
-    });
+  final GetRecentActivitiesUseCase _getActivities;
+
+  DashboardBloc({
+    required GetDashboardStatsUseCase getStats,
+    required GetRecentActivitiesUseCase getActivities,
+  })  : _getStats = getStats,
+        _getActivities = getActivities,
+        super(DashboardInitial()) {
+    on<DashboardStatsRequested>(_onRequested);
+  }
+
+  Future<void> _onRequested(
+      DashboardStatsRequested event,
+      Emitter<DashboardState> emit,
+      ) async {
+    emit(DashboardLoading());
+
+    final statsResult = await _getStats();
+    final activityResult = await _getActivities();
+
+    statsResult.fold(
+          (failure) {
+        emit(DashboardError(failure.message));
+      },
+          (stats) {
+        activityResult.fold(
+              (_) {
+            emit(
+              DashboardLoaded(
+                stats: stats,
+                activities: const [],
+              ),
+            );
+          },
+              (activities) {
+            emit(
+              DashboardLoaded(
+                stats: stats,
+                activities: activities,
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 }

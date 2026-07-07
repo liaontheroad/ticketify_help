@@ -46,13 +46,23 @@ class TicketCreateRequested extends TicketEvent {
   List<Object?> get props => [title, description, category, priority];
 }
 
-class TicketStatusUpdateRequested extends TicketEvent {
+class TicketFinishRequested extends TicketEvent {
   final String ticketId;
-  final String status;
-  TicketStatusUpdateRequested({required this.ticketId, required this.status});
+
+  TicketFinishRequested({
+    required this.ticketId,
+  });
 
   @override
-  List<Object> get props => [ticketId, status];
+  List<Object?> get props => [ticketId];
+}
+class TicketDeleteRequested extends TicketEvent {
+  final String ticketId;
+
+  TicketDeleteRequested(this.ticketId);
+
+  @override
+  List<Object?> get props => [ticketId];
 }
 
 class TicketAssignRequested extends TicketEvent {
@@ -105,10 +115,20 @@ class TicketListLoaded extends TicketState {
 class TicketDetailLoaded extends TicketState {
   final TicketEntity ticket;
   final List<CommentEntity> comments;
-  TicketDetailLoaded({required this.ticket, required this.comments});
+  final List<TicketHistoryEntity> history;
+
+  TicketDetailLoaded({
+    required this.ticket,
+    required this.comments,
+    required this.history,
+  });
 
   @override
-  List<Object> get props => [ticket, comments];
+  List<Object> get props => [
+    ticket,
+    comments,
+    history,
+  ];
 }
 
 class TicketCreated extends TicketState {
@@ -120,6 +140,7 @@ class TicketUpdated extends TicketState {
   final TicketEntity ticket;
   TicketUpdated(this.ticket);
 }
+class TicketDeleted extends TicketState {}
 
 class TicketError extends TicketState {
   final String message;
@@ -134,31 +155,38 @@ class TicketBloc extends Bloc<TicketEvent, TicketState> {
   final GetTicketsUseCase _getTickets;
   final GetTicketByIdUseCase _getTicketById;
   final CreateTicketUseCase _createTicket;
-  final UpdateTicketStatusUseCase _updateStatus;
+  final FinishTicketUseCase _finishTicket;
+  final DeleteTicketUseCase _deleteTicket;
   final AssignTicketUseCase _assignTicket;
   final GetCommentsUseCase _getComments;
+  final GetTicketHistoryUseCase _getTicketHistory;
   final AddCommentUseCase _addComment;
 
   TicketBloc({
     required GetTicketsUseCase getTickets,
     required GetTicketByIdUseCase getTicketById,
     required CreateTicketUseCase createTicket,
-    required UpdateTicketStatusUseCase updateStatus,
+    required FinishTicketUseCase finishTicket,
+    required DeleteTicketUseCase deleteTicket,
     required AssignTicketUseCase assignTicket,
     required GetCommentsUseCase getComments,
+    required GetTicketHistoryUseCase getTicketHistory,
     required AddCommentUseCase addComment,
   })  : _getTickets = getTickets,
         _getTicketById = getTicketById,
         _createTicket = createTicket,
-        _updateStatus = updateStatus,
+        _finishTicket = finishTicket,
+        _deleteTicket = deleteTicket,
         _assignTicket = assignTicket,
         _getComments = getComments,
+        _getTicketHistory = getTicketHistory,
         _addComment = addComment,
         super(TicketInitial()) {
     on<TicketListRequested>(_onListRequested);
     on<TicketDetailRequested>(_onDetailRequested);
     on<TicketCreateRequested>(_onCreateRequested);
-    on<TicketStatusUpdateRequested>(_onStatusUpdateRequested);
+    on<TicketFinishRequested>(_onFinishRequested);
+    on<TicketDeleteRequested>(_onDeleteRequested);
     on<TicketAssignRequested>(_onAssignRequested);
     on<CommentAddRequested>(_onCommentAddRequested);
   }
@@ -180,14 +208,31 @@ class TicketBloc extends Bloc<TicketEvent, TicketState> {
       Emitter<TicketState> emit,
       ) async {
     emit(TicketLoading());
+
     final ticketResult = await _getTicketById(event.ticketId);
+
     await ticketResult.fold(
           (failure) async => emit(TicketError(failure.message)),
           (ticket) async {
         final commentsResult = await _getComments(ticket.id);
-        commentsResult.fold(
-              (failure) => emit(TicketDetailLoaded(ticket: ticket, comments: [])),
-              (comments) => emit(TicketDetailLoaded(ticket: ticket, comments: comments)),
+        final historyResult = await _getTicketHistory(ticket.id);
+
+        final comments = commentsResult.fold(
+              (_) => <CommentEntity>[],
+              (list) => list,
+        );
+
+        final history = historyResult.fold(
+              (_) => <TicketHistoryEntity>[],
+              (list) => list,
+        );
+
+        emit(
+          TicketDetailLoaded(
+            ticket: ticket,
+            comments: comments,
+            history: history,
+          ),
         );
       },
     );
@@ -211,14 +256,37 @@ class TicketBloc extends Bloc<TicketEvent, TicketState> {
     );
   }
 
-  Future<void> _onStatusUpdateRequested(
-      TicketStatusUpdateRequested event,
+  Future<void> _onFinishRequested(
+      TicketFinishRequested event,
       Emitter<TicketState> emit,
       ) async {
-    final result = await _updateStatus(id: event.ticketId, status: event.status);
+    final result = await _finishTicket(event.ticketId);
+
     result.fold(
           (failure) => emit(TicketError(failure.message)),
-          (ticket) => emit(TicketUpdated(ticket)),
+          (ticket){add(TicketDetailRequested(event.ticketId));}
+    );
+  }
+
+  Future<void> _onDeleteRequested(
+      TicketDeleteRequested event,
+      Emitter<TicketState> emit,
+      ) async {
+    print("DELETE EVENT");
+
+    final result = await _deleteTicket(event.ticketId);
+
+    print("DELETE RESULT");
+
+    result.fold(
+          (failure) {
+        print(failure.message);
+        emit(TicketError(failure.message));
+      },
+          (_) {
+        print("SUCCESS");
+        emit(TicketDeleted());
+      },
     );
   }
 

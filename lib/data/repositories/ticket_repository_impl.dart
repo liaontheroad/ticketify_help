@@ -103,19 +103,32 @@ class TicketRepositoryImpl implements TicketRepository {
     }
   }
 
-  // ── Update Ticket Status ──────────────────────────────────────────────────
+  // ── Finish Ticket ─────────────────────────────────────────────────────────
   @override
-  Future<Either<Failure, TicketEntity>> updateTicketStatus({
-    required String id,
-    required String status,
-  }) async {
+  Future<Either<Failure, TicketEntity>> finishTicket(
+      String ticketId,
+      ) async {
     try {
       final response = await _apiClient.dio.patch(
-        '/api/tickets/$id/status',
-        data: {'status': status},
+        '/api/tickets/$ticketId/finish',
       );
-      final ticket = TicketModel.fromJson(response.data['ticket']);
+
+      final ticket = TicketModel.fromJson(
+        response.data['ticket'],
+      );
+
       return Right(ticket);
+    } on DioException catch (e) {
+      return Left(_handleError(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+  @override
+  Future<Either<Failure, void>> deleteTicket(String id) async {
+    try {
+      await _apiClient.dio.delete('/api/tickets/$id');
+      return const Right(null);
     } on DioException catch (e) {
       return Left(_handleError(e));
     } catch (e) {
@@ -143,6 +156,39 @@ class TicketRepositoryImpl implements TicketRepository {
     }
   }
 
+  // ── Get Helpdesks ────────────────────────────────────────────────────────
+  @override
+  Future<Either<Failure, List<UserEntity>>> getHelpdesks() async {
+    try {
+      final response = await _apiClient.dio.get('/api/helpdesks');
+
+      print("========== RESPONSE ==========");
+      print(response.data);
+      print(response.data.runtimeType);
+
+      final List<dynamic> data;
+
+      if (response.data is List) {
+        data = response.data;
+      } else {
+        data = response.data['helpdesks'] as List;
+      }
+
+      final helpdesks = data
+          .map((e) => UserModel.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+      return Right(helpdesks);
+    } on DioException catch (e) {
+      print(e.response?.data);
+      return Left(_handleError(e));
+    } catch (e, s) {
+      print(e);
+      print(s);
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
   // ── Get Comments ──────────────────────────────────────────────────────────
   @override
   Future<Either<Failure, List<CommentEntity>>> getComments(String ticketId) async {
@@ -151,6 +197,32 @@ class TicketRepositoryImpl implements TicketRepository {
       final data     = response.data['comments'] as List;
       final comments = data.map((j) => CommentModel.fromJson(j)).toList();
       return Right(comments);
+    } on DioException catch (e) {
+      return Left(_handleError(e));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+// ── Get Ticket History ─────────────────────────────────────────────────────
+  @override
+  Future<Either<Failure, List<TicketHistoryEntity>>> getTicketHistory(
+      String ticketId,
+      ) async {
+    try {
+      final response = await _apiClient.dio.get(
+        '/api/tickets/$ticketId/history',
+      );
+      print("===== HISTORY RESPONSE =====");
+      print(response.data);
+
+      final data = response.data['timeline'] as List;
+
+      final history = data
+          .map((j) => TicketHistoryModel.fromJson(j))
+          .toList();
+
+      return Right(history);
     } on DioException catch (e) {
       return Left(_handleError(e));
     } catch (e) {

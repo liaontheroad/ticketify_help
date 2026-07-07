@@ -14,6 +14,7 @@ abstract class AuthRepository {
     required String email,
     required String password,
   });
+  Future<Either<Failure, List<UserEntity>>> getUsers();
 
   Future<Either<Failure, void>> logout();
 
@@ -43,18 +44,15 @@ abstract class TicketRepository {
     List<String>? attachmentPaths,
   });
 
-  Future<Either<Failure, TicketEntity>> updateTicketStatus({
-    required String id,
-    required String status,
-  });
-
+  Future<Either<Failure, TicketEntity>> finishTicket(String ticketId);
+  Future<Either<Failure, void>> deleteTicket(String id);
   Future<Either<Failure, TicketEntity>> assignTicket({
     required String id,
     required String helpdeskId,
   });
-
+  Future<Either<Failure, List<UserEntity>>> getHelpdesks();
   Future<Either<Failure, List<CommentEntity>>> getComments(String ticketId);
-
+  Future<Either<Failure, List<TicketHistoryEntity>>> getTicketHistory(String ticketId,);
   Future<Either<Failure, CommentEntity>> addComment({
     required String ticketId,
     required String content,
@@ -76,4 +74,9 @@ abstract class NotificationRepository {
 // ─── Dashboard Repository ─────────────────────────────────────────────────────
 abstract class DashboardRepository {
   Future<Either<Failure, DashboardStatsEntity>> getStats();
+
+  Future<Either<Failure, List<DashboardActivityEntity>>>
+  getRecentActivities();
+
+  Future<Either<Failure, StatisticsEntity>> getStatistics();
 }

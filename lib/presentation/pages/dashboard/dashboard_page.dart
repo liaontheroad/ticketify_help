@@ -60,7 +60,12 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ]));
           }
-          if (state is DashboardLoaded) return _DashboardContent(stats: state.stats, user: user);
+          if (state is DashboardLoaded)
+            return _DashboardContent(
+              stats: state.stats,
+              activities: state.activities,
+              user: user,
+            );
           return const SizedBox();
         },
       ),
@@ -77,8 +82,14 @@ class _DashboardPageState extends State<DashboardPage> {
 
 class _DashboardContent extends StatelessWidget {
   final DashboardStatsEntity stats;
+  final List<DashboardActivityEntity> activities;
   final dynamic user;
-  const _DashboardContent({required this.stats, required this.user});
+
+  const _DashboardContent({
+    required this.stats,
+    required this.activities,
+    required this.user,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +121,9 @@ class _DashboardContent extends StatelessWidget {
           const SizedBox(height: 24),
           _SectionTitle('Recent Activity'),
           const SizedBox(height: 12),
-          _RecentActivity(),
+          _RecentActivity(
+            activities: activities,
+          ),
         ],
       ),
     );
@@ -155,19 +168,83 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final actions = user?.isUser == true
-        ? [
-      _QuickAction(icon: Icons.add_circle_outline, label: 'Create Ticket', onTap: () => context.push('/tickets/create')),
-      _QuickAction(icon: Icons.list_alt, label: 'My Tickets', onTap: () => context.go(AppRoutes.tickets)),
-      _QuickAction(icon: Icons.track_changes, label: 'Track Status', onTap: () => context.go(AppRoutes.tickets)),
-    ]
-        : [
-      _QuickAction(icon: Icons.inbox, label: 'All Tickets', onTap: () => context.go(AppRoutes.tickets)),
-      _QuickAction(icon: Icons.assignment_ind, label: 'My Assigned', onTap: () => context.go(AppRoutes.tickets)),
-      _QuickAction(icon: Icons.bar_chart, label: 'Statistics', onTap: () {}),
-    ];
+    List<_QuickAction> actions;
 
-    return Row(children: actions.map((a) => Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: a))).toList());
+    if (user?.isUser == true) {
+      actions = [
+        _QuickAction(
+          icon: Icons.add_circle_outline,
+          label: 'Create Ticket',
+          onTap: () => context.push('/tickets/create'),
+        ),
+        _QuickAction(
+          icon: Icons.list_alt,
+          label: 'My Tickets',
+          onTap: () => context.go(AppRoutes.tickets),
+        ),
+        _QuickAction(
+          icon: Icons.track_changes,
+          label: 'Track Status',
+          onTap: () => context.go(AppRoutes.tickets),
+        ),
+      ];
+    } else if (user?.isAdmin == true) {
+      actions = [
+        _QuickAction(
+          icon: Icons.inbox,
+          label: 'All Tickets',
+          onTap: () => context.go(AppRoutes.tickets),
+        ),
+        _QuickAction(
+          icon: Icons.person_add_alt_1,
+          label: 'Assign Tickets',
+          onTap: () => context.go(AppRoutes.tickets),
+        ),
+        _QuickAction(
+          icon: Icons.bar_chart,
+          label: 'Statistics',
+          onTap: () => context.push(AppRoutes.statistics),
+        ),
+        _QuickAction(
+          icon: Icons.people,
+          label: 'Manage Users',
+          onTap: () => context.push('/users'),
+        ),
+      ];
+    } else {
+      actions = [
+        _QuickAction(
+          icon: Icons.inbox,
+          label: 'All Tickets',
+          onTap: () => context.go(AppRoutes.tickets),
+        ),
+        _QuickAction(
+          icon: Icons.assignment_ind,
+          label: 'My Assigned',
+          onTap: () => context.go(AppRoutes.tickets),
+        ),
+        _QuickAction(
+          icon: Icons.bar_chart,
+          label: 'Statistics',
+          onTap: () => context.push(AppRoutes.statistics),
+        ),
+      ];
+    }
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: actions.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 12,
+        mainAxisSpacing: 12,
+        childAspectRatio: 1.4,
+      ),
+      itemBuilder: (context, index) {
+        return actions[index];
+      },
+    );
   }
 }
 
@@ -183,10 +260,10 @@ class _QuickAction extends StatelessWidget {
       onTap: onTap,
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+          padding: const EdgeInsets.all(16),
           child: Column(children: [
             Icon(icon, color: Theme.of(context).colorScheme.primary, size: 28),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             Text(label, textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500)),
           ]),
@@ -197,36 +274,121 @@ class _QuickAction extends StatelessWidget {
 }
 
 class _RecentActivity extends StatelessWidget {
+  final List<DashboardActivityEntity> activities;
+
+  const _RecentActivity({
+    required this.activities,
+  });
+
   @override
   Widget build(BuildContext context) {
-    final items = [
-      ('Ticket #1023 updated to In Progress', '2 min ago', Icons.update, AppTheme.warningColor),
-      ('New comment on Ticket #1021', '15 min ago', Icons.comment, AppTheme.infoColor),
-      ('Ticket #1019 resolved', '1 hr ago', Icons.check_circle, AppTheme.successColor),
-    ];
+    if (activities.isEmpty) {
+      return const Card(
+        child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(
+            child: Text("No recent activity."),
+          ),
+        ),
+      );
+    }
+
     return Card(
       child: Column(
-        children: items.asMap().entries.map((e) {
-          final idx = e.key;
-          final item = e.value;
-          return Column(children: [
-            ListTile(
-              dense: true,
-              leading: CircleAvatar(
-                radius: 18,
-                backgroundColor: item.$3 == AppTheme.warningColor
-                    ? AppTheme.warningColor.withOpacity(0.12)
-                    : item.$4.withOpacity(0.12),
-                child: Icon(item.$3, color: item.$4, size: 16),
+        children: activities.asMap().entries.map((entry) {
+          final index = entry.key;
+          final activity = entry.value;
+
+          return Column(
+            children: [
+              ListTile(
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 18,
+                  backgroundColor:
+                  _activityColor(activity.eventType).withOpacity(.12),
+                  child: Icon(
+                    _activityIcon(activity.eventType),
+                    color: _activityColor(activity.eventType),
+                    size: 16,
+                  ),
+                ),
+                title: Text(
+                  activity.description,
+                  style: const TextStyle(fontSize: 13),
+                ),
+                subtitle: Text(
+                  "${activity.performedBy ?? 'System'} • ${_timeAgo(activity.createdAt)}",
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withOpacity(.5),
+                  ),
+                ),
               ),
-              title: Text(item.$1, style: const TextStyle(fontSize: 13)),
-              subtitle: Text(item.$2, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5))),
-            ),
-            if (idx < items.length - 1) const Divider(height: 1, indent: 16),
-          ]);
+              if (index != activities.length - 1)
+                const Divider(height: 1, indent: 16),
+            ],
+          );
         }).toList(),
       ),
     );
+  }
+
+  IconData _activityIcon(String type) {
+    switch (type) {
+      case 'created':
+        return Icons.add_circle;
+
+      case 'assigned':
+        return Icons.person_add;
+
+      case 'comment':
+        return Icons.comment;
+
+      case 'status_changed':
+        return Icons.sync;
+
+      case 'resolved':
+        return Icons.check_circle;
+
+      default:
+        return Icons.history;
+    }
+  }
+
+  Color _activityColor(String type) {
+    switch (type) {
+      case 'created':
+        return Colors.blue;
+
+      case 'assigned':
+        return Colors.deepPurple;
+
+      case 'comment':
+        return Colors.orange;
+
+      case 'status_changed':
+        return Colors.teal;
+
+      case 'resolved':
+        return Colors.green;
+
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _timeAgo(DateTime date) {
+    final diff = DateTime.now().difference(date);
+
+    if (diff.inMinutes < 1) return "Just now";
+    if (diff.inMinutes < 60) return "${diff.inMinutes} min ago";
+    if (diff.inHours < 24) return "${diff.inHours} hour(s) ago";
+
+    return "${diff.inDays} day(s) ago";
   }
 }
 

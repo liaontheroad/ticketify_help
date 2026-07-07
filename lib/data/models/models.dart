@@ -11,15 +11,28 @@ class UserModel extends UserEntity {
     required super.createdAt,
   });
 
-  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
-    id: json['id'],
-    name: json['name'],
-    email: json['email'],
-    role: json['role'],
-    avatarUrl: json['avatar_url'],
-    createdAt: DateTime.parse(json['created_at']),
-  );
+  factory UserModel.fromJson(Map<String, dynamic> json) {
+    print("==============");
+    print(json);
 
+    print("id = ${json['id']}");
+    print("name = ${json['name']}");
+    print("email = ${json['email']}");
+    print("role = ${json['role']}");
+    print("avatar = ${json['avatar_url']}");
+    print("created = ${json['created_at']}");
+
+    return UserModel(
+      id: json['id']?.toString() ?? '',
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
+      role: json['role'] ?? '',
+      avatarUrl: json['avatar_url'],
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
+          : DateTime.now(),
+    );
+  }
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -29,7 +42,6 @@ class UserModel extends UserEntity {
     'created_at': createdAt.toIso8601String(),
   };
 }
-
 // ─── Ticket Model ─────────────────────────────────────────────────────────────
 class TicketModel extends TicketEntity {
   const TicketModel({
@@ -98,7 +110,33 @@ class TicketModel extends TicketEntity {
     );
   }
 }
+// ─── Ticket History Model ─────────────────────────────────────────────────────
+class TicketHistoryModel extends TicketHistoryEntity {
+  const TicketHistoryModel({
+    required super.id,
+    required super.status,
+    required super.description,
+    super.performedBy,
+    required super.createdAt,
+  });
 
+  factory TicketHistoryModel.fromJson(Map<String, dynamic> json) =>
+      TicketHistoryModel(
+        id: json['id'].toString(),
+        status: json['status'],
+        description: json['description'],
+        performedBy: json['performed_by'],
+        createdAt: DateTime.parse(json['created_at']),
+      );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'status': status,
+    'description': description,
+    'performed_by': performedBy,
+    'created_at': createdAt.toIso8601String(),
+  };
+}
 // ─── Comment Model ────────────────────────────────────────────────────────────
 class CommentModel extends CommentEntity {
   const CommentModel({
@@ -170,4 +208,80 @@ class DashboardStatsModel extends DashboardStatsEntity {
     closedTickets: json['closed_tickets'] ?? 0,
     myTickets: json['my_tickets'] ?? 0,
   );
+}
+
+// ─── Dashboard Activity Model ────────────────────────────────────────────────
+class DashboardActivityModel extends DashboardActivityEntity {
+  const DashboardActivityModel({
+    required super.id,
+    required super.ticketTitle,
+    required super.eventType,
+    required super.description,
+    super.performedBy,
+    required super.createdAt,
+  });
+
+  factory DashboardActivityModel.fromJson(
+      Map<String, dynamic> json,
+      ) {
+    return DashboardActivityModel(
+      id: json['id'].toString(),
+      ticketTitle: json['ticket_title'] ?? '',
+      eventType: json['event_type'] ?? '',
+      description: json['description'] ?? '',
+      performedBy: json['performed_by'],
+      createdAt: DateTime.parse(json['created_at']),
+    );
+  }
+}
+class StatisticsModel extends StatisticsEntity {
+  const StatisticsModel({
+    required super.total,
+    required super.open,
+    required super.inProgress,
+    required super.closed,
+
+    required super.low,
+    required super.medium,
+    required super.high,
+    required super.critical,
+
+    required super.categories,
+
+    super.totalUsers,
+    super.totalHelpdesks,
+    super.unassigned,
+
+    super.assigned,
+    super.completed,
+  });
+
+  factory StatisticsModel.fromJson(Map<String, dynamic> json) {
+    final categoryMap = <String, int>{};
+
+    for (final item in json['categories']) {
+      categoryMap[item['name']] = item['count'];
+    }
+
+    return StatisticsModel(
+      total: json['overview']['total'],
+      open: json['overview']['open'],
+      inProgress: json['overview']['in_progress'],
+      closed: json['overview']['closed'],
+
+      low: json['priority']['low'],
+      medium: json['priority']['medium'],
+      high: json['priority']['high'],
+      critical: json['priority']['critical'],
+
+      categories: categoryMap,
+
+      totalUsers: json['admin']?['total_users'],
+      totalHelpdesks: json['admin']?['total_helpdesks'],
+      unassigned: json['admin']?['unassigned'],
+
+      assigned: json['helpdesk']?['assigned'],
+      completed: json['helpdesk']?['completed'],
+    );
+  }
 }

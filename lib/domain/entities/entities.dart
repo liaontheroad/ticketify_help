@@ -62,6 +62,32 @@ class TicketEntity extends Equatable {
   List<Object?> get props => [id, title, status, priority, createdAt];
 }
 
+// ─── Ticket History Entity ───────────────────────────────────────────────────
+class TicketHistoryEntity extends Equatable {
+  final String id;
+  final String status;
+  final String description;
+  final String? performedBy;
+  final DateTime createdAt;
+
+  const TicketHistoryEntity({
+    required this.id,
+    required this.status,
+    required this.description,
+    this.performedBy,
+    required this.createdAt,
+  });
+
+  @override
+  List<Object?> get props => [
+    id,
+    status,
+    description,
+    performedBy,
+    createdAt,
+  ];
+}
+
 // ─── Comment Entity ───────────────────────────────────────────────────────────
 class CommentEntity extends Equatable {
   final String id;
@@ -116,6 +142,69 @@ class NotificationEntity extends Equatable {
   List<Object?> get props => [id, userId, isRead, createdAt];
 }
 
+// ─── Statistics Entity ───────────────────────────────────────────────────────
+
+class StatisticsEntity extends Equatable {
+  final int total;
+  final int open;
+  final int inProgress;
+  final int closed;
+
+  final int low;
+  final int medium;
+  final int high;
+  final int critical;
+
+  final Map<String, int> categories;
+
+  // Admin
+  final int? totalUsers;
+  final int? totalHelpdesks;
+  final int? unassigned;
+
+  // Helpdesk
+  final int? assigned;
+  final int? completed;
+
+  const StatisticsEntity({
+    required this.total,
+    required this.open,
+    required this.inProgress,
+    required this.closed,
+
+    required this.low,
+    required this.medium,
+    required this.high,
+    required this.critical,
+
+    required this.categories,
+
+    this.totalUsers,
+    this.totalHelpdesks,
+    this.unassigned,
+
+    this.assigned,
+    this.completed,
+  });
+
+  @override
+  List<Object?> get props => [
+    total,
+    open,
+    inProgress,
+    closed,
+    low,
+    medium,
+    high,
+    critical,
+    categories,
+    totalUsers,
+    totalHelpdesks,
+    unassigned,
+    assigned,
+    completed,
+  ];
+}
 // ─── Dashboard Stats Entity ───────────────────────────────────────────────────
 class DashboardStatsEntity extends Equatable {
   final int totalTickets;
@@ -142,5 +231,34 @@ class DashboardStatsEntity extends Equatable {
     resolvedTickets,
     closedTickets,
     myTickets,
+  ];
+}
+
+// ─── Dashboard Activity Entity ───────────────────────────────────────────────
+class DashboardActivityEntity extends Equatable {
+  final String id;
+  final String ticketTitle;
+  final String eventType;
+  final String description;
+  final String? performedBy;
+  final DateTime createdAt;
+
+  const DashboardActivityEntity({
+    required this.id,
+    required this.ticketTitle,
+    required this.eventType,
+    required this.description,
+    this.performedBy,
+    required this.createdAt,
+  });
+
+  @override
+  List<Object?> get props => [
+    id,
+    ticketTitle,
+    eventType,
+    description,
+    performedBy,
+    createdAt,
   ];
 }

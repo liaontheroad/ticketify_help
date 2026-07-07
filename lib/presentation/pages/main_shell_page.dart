@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../blocs/auth/auth_bloc.dart';
 import '../blocs/dashboard/dashboard_bloc.dart';
+import '../blocs/statistics/statistics_bloc.dart';
 import '../blocs/notification/notification_bloc.dart';
 import '../blocs/ticket/ticket_bloc.dart';
 import '../../core/di/injection.dart';
@@ -30,6 +31,7 @@ class MainShellPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(create: (_) => getIt<DashboardBloc>()),
+        BlocProvider(create: (_) => getIt<StatisticsBloc>()),
         BlocProvider(create: (_) => getIt<TicketBloc>()),
         BlocProvider(create: (_) => getIt<NotificationBloc>()),
       ],

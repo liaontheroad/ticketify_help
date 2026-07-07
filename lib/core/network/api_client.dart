@@ -9,7 +9,7 @@ class ApiClient {
   ApiClient(this._storage) {
     _dio = Dio(
       BaseOptions(
-        baseUrl: 'http://192.168.100.73:8000',
+        baseUrl: 'http://192.168.1.10:8000',
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 30),
         headers: {

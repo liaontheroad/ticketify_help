@@ -14,7 +14,15 @@ class LoginUseCase {
   }) =>
       _repo.login(email: email, password: password);
 }
+class GetUsersUseCase {
+  final AuthRepository _repository;
 
+  GetUsersUseCase(this._repository);
+
+  Future<Either<Failure, List<UserEntity>>> call() {
+    return _repository.getUsers();
+  }
+}
 class RegisterUseCase {
   final AuthRepository _repo;
   RegisterUseCase(this._repo);
@@ -95,18 +103,24 @@ class CreateTicketUseCase {
         attachmentPaths: attachmentPaths,
       );
 }
-
-class UpdateTicketStatusUseCase {
+class FinishTicketUseCase {
   final TicketRepository _repo;
-  UpdateTicketStatusUseCase(this._repo);
 
-  Future<Either<Failure, TicketEntity>> call({
-    required String id,
-    required String status,
-  }) =>
-      _repo.updateTicketStatus(id: id, status: status);
+  FinishTicketUseCase(this._repo);
+
+  Future<Either<Failure, TicketEntity>> call(String ticketId) {
+    return _repo.finishTicket(ticketId);
+  }
 }
+class DeleteTicketUseCase {
+  final TicketRepository _repo;
 
+  DeleteTicketUseCase(this._repo);
+
+  Future<Either<Failure, void>> call(String id) {
+    return _repo.deleteTicket(id);
+  }
+}
 class AssignTicketUseCase {
   final TicketRepository _repo;
   AssignTicketUseCase(this._repo);
@@ -118,12 +132,33 @@ class AssignTicketUseCase {
       _repo.assignTicket(id: id, helpdeskId: helpdeskId);
 }
 
+class GetHelpdesksUseCase {
+  final TicketRepository _repo;
+
+  GetHelpdesksUseCase(this._repo);
+
+  Future<Either<Failure, List<UserEntity>>> call() {
+    return _repo.getHelpdesks();
+  }
+}
+
 class GetCommentsUseCase {
   final TicketRepository _repo;
   GetCommentsUseCase(this._repo);
 
   Future<Either<Failure, List<CommentEntity>>> call(String ticketId) =>
       _repo.getComments(ticketId);
+}
+
+class GetTicketHistoryUseCase {
+  final TicketRepository _repo;
+
+  GetTicketHistoryUseCase(this._repo);
+
+  Future<Either<Failure, List<TicketHistoryEntity>>> call(
+      String ticketId,
+      ) =>
+      _repo.getTicketHistory(ticketId);
 }
 
 class AddCommentUseCase {
@@ -149,7 +184,25 @@ class GetDashboardStatsUseCase {
 
   Future<Either<Failure, DashboardStatsEntity>> call() => _repo.getStats();
 }
+class GetStatisticsUseCase {
+  final DashboardRepository _repo;
 
+  GetStatisticsUseCase(this._repo);
+
+  Future<Either<Failure, StatisticsEntity>> call() {
+    return _repo.getStatistics();
+  }
+}
+class GetRecentActivitiesUseCase {
+  final DashboardRepository _repo;
+
+  GetRecentActivitiesUseCase(this._repo);
+
+  Future<Either<Failure, List<DashboardActivityEntity>>>
+  call() {
+    return _repo.getRecentActivities();
+  }
+}
 // ─── Notification Use Cases ───────────────────────────────────────────────────
 class GetNotificationsUseCase {
   final NotificationRepository _repo;

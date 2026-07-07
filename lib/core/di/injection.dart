@@ -11,7 +11,9 @@ import '../../domain/usecases/usecases.dart';
 import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../presentation/blocs/ticket/ticket_bloc.dart';
 import '../../presentation/blocs/dashboard/dashboard_bloc.dart';
+import '../../presentation/blocs/statistics/statistics_bloc.dart';
 import '../../presentation/blocs/notification/notification_bloc.dart';
+import '../../presentation/blocs/user/user_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -40,19 +42,21 @@ Future<void> configureDependencies() async {
   getIt.registerLazySingleton(() => LogoutUseCase(getIt()));
   getIt.registerLazySingleton(() => ResetPasswordUseCase(getIt()));
   getIt.registerLazySingleton(() => GetCurrentUserUseCase(getIt()));
+  getIt.registerLazySingleton<GetUsersUseCase>(() => GetUsersUseCase(getIt<AuthRepository>()),);
 
   // ── Ticket Use Cases ───────────────────────────────────────────────────────
   getIt.registerLazySingleton(() => GetTicketsUseCase(getIt()));
   getIt.registerLazySingleton(() => GetTicketByIdUseCase(getIt()));
   getIt.registerLazySingleton(() => CreateTicketUseCase(getIt()));
-  getIt.registerLazySingleton(() => UpdateTicketStatusUseCase(getIt()));
   getIt.registerLazySingleton(() => AssignTicketUseCase(getIt()));
+  getIt.registerLazySingleton(() => GetHelpdesksUseCase(getIt()));
   getIt.registerLazySingleton(() => GetCommentsUseCase(getIt()));
+  getIt.registerLazySingleton(() => GetTicketHistoryUseCase(getIt()));
+  getIt.registerLazySingleton(() => FinishTicketUseCase(getIt()),);
+  getIt.registerLazySingleton(() => DeleteTicketUseCase(getIt()));
   getIt.registerLazySingleton(() => AddCommentUseCase(getIt()));
 
   // ── Dashboard Use Cases ────────────────────────────────────────────────────
-  getIt.registerLazySingleton(() => GetDashboardStatsUseCase(getIt()));
-
   // ── Notification Use Cases ─────────────────────────────────────────────────
   getIt.registerLazySingleton(() => GetNotificationsUseCase(getIt()));
   getIt.registerLazySingleton(() => MarkNotificationReadUseCase(getIt()));
@@ -66,19 +70,41 @@ Future<void> configureDependencies() async {
     resetPasswordUseCase:   getIt(),
     getCurrentUserUseCase:  getIt(),
   ));
+
   getIt.registerFactory(() => TicketBloc(
-    getTickets:    getIt(),
-    getTicketById: getIt(),
-    createTicket:  getIt(),
-    updateStatus:  getIt(),
-    assignTicket:  getIt(),
-    getComments:   getIt(),
-    addComment:    getIt(),
+    getTickets:       getIt(),
+    getTicketById:    getIt(),
+    createTicket:     getIt(),
+    finishTicket:     getIt(),
+    assignTicket:     getIt(),
+    getComments:      getIt(),
+    getTicketHistory: getIt(),
+    addComment:       getIt(),
+    deleteTicket: getIt(),
   ));
-  getIt.registerFactory(() => DashboardBloc(getStats: getIt()));
+  getIt.registerFactory(
+        () => StatisticsBloc(
+      getStatistics: getIt(),
+    ),
+  );
+  getIt.registerFactory(
+        () => DashboardBloc(
+      getStats: getIt(),
+      getActivities: getIt(),
+    ),
+  );
+  getIt.registerFactory<UserBloc>(
+        () => UserBloc(
+      getUsers: getIt(),
+    ),
+  );
   getIt.registerFactory(() => NotificationBloc(
     getNotifications: getIt(),
     markRead:         getIt(),
     markAllRead:      getIt(),
   ));
+  // ── Dashboard Use Cases ────────────────────────────────────────────────────
+  getIt.registerLazySingleton(() => GetDashboardStatsUseCase(getIt()));
+  getIt.registerLazySingleton(() => GetRecentActivitiesUseCase(getIt()));
+  getIt.registerLazySingleton(() => GetStatisticsUseCase(getIt()),);
 }
